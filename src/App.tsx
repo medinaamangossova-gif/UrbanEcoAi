@@ -1,6 +1,8 @@
 import { useState } from "react";
 import { Header, type AppView } from "./components/Header";
 import { HomePage } from "./components/HomePage";
+import { TerritoryAnalyzerForm } from "./components/TerritoryAnalyzerForm";
+import { TerritoryResults } from "./components/TerritoryResults";
 import { ProjectForm } from "./components/ProjectForm";
 import { LoadingAnalysis } from "./components/LoadingAnalysis";
 import { ConceptResults } from "./components/ConceptResults";
@@ -8,7 +10,18 @@ import type {
   ConceptResponse,
   GeneratedVisualization,
   ProjectBriefInput,
+  TerritoryAnalysisInput,
+  TerritoryAnalysisResponse,
 } from "./types";
+
+const INITIAL_TERRITORY: TerritoryAnalysisInput = {
+  imageDataUrl: "",
+  imageBase64: "",
+  mimeType: "",
+  fileName: "",
+  areaLocation: "",
+  areaDescription: "",
+};
 
 const INITIAL_BRIEF: ProjectBriefInput = {
   projectName: "",
@@ -23,11 +36,21 @@ const INITIAL_BRIEF: ProjectBriefInput = {
 
 export default function App() {
   const [view, setView] = useState<AppView>("home");
+
+  // Territory photo analysis state
+  const [territoryInput, setTerritoryInput] =
+    useState<TerritoryAnalysisInput>(INITIAL_TERRITORY);
+  const [territoryAnalysis, setTerritoryAnalysis] =
+    useState<TerritoryAnalysisResponse | null>(null);
+  const [territoryError, setTerritoryError] = useState<string | null>(null);
+  const [isAnalyzingTerritory, setIsAnalyzingTerritory] = useState(false);
+  const [showTerritorySuccess, setShowTerritorySuccess] = useState(false);
+
+  // Preserved architectural concept studio state
   const [brief, setBrief] = useState<ProjectBriefInput>(INITIAL_BRIEF);
   const [concept, setConcept] = useState<ConceptResponse | null>(null);
-  const [isLoading, setIsLoading] = useState(false);
-  const [apiError, setApiError] = useState<string | null>(null);
-
+  const [isGeneratingConcept, setIsGeneratingConcept] = useState(false);
+  const [conceptError, setConceptError] = useState<string | null>(null);
   const [visualization, setVisualization] =
     useState<GeneratedVisualization | null>(null);
   const [isGeneratingImage, setIsGeneratingImage] = useState(false);
@@ -38,7 +61,9 @@ export default function App() {
   };
 
   const handleNavigate = (targetView: AppView, sectionId?: string) => {
-    setApiError(null);
+    setTerritoryError(null);
+    setConceptError(null);
+    setShowTerritorySuccess(false);
     setView(targetView);
 
     if (sectionId) {
@@ -53,13 +78,68 @@ export default function App() {
     }
   };
 
+  const analyzeTerritory = async (submitted: TerritoryAnalysisInput) => {
+    if (isAnalyzingTerritory) return;
+    setTerritoryInput(submitted);
+    setTerritoryError(null);
+    setShowTerritorySuccess(false);
+    setIsAnalyzingTerritory(true);
+    scrollToTop();
+
+    try {
+      const response = await fetch("/api/analyze-territory", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({
+          imageBase64: submitted.imageBase64,
+          mimeType: submitted.mimeType,
+          areaLocation: submitted.areaLocation,
+          areaDescription: submitted.areaDescription,
+        }),
+      });
+
+      const data = await response.json().catch(() => null);
+
+      if (!response.ok) {
+        const message =
+          data && typeof data.error === "string"
+            ? data.error
+            : `Territory analysis failed (${response.status}). Please try again.`;
+        setTerritoryError(message);
+        setView("territory-form");
+        return;
+      }
+
+      if (!data || !data.analysis) {
+        setTerritoryError(
+          "Received an unexpected response format from the server. Please try again."
+        );
+        setView("territory-form");
+        return;
+      }
+
+      setTerritoryAnalysis(data.analysis as TerritoryAnalysisResponse);
+      setShowTerritorySuccess(true);
+      setView("territory-results");
+    } catch {
+      setTerritoryError(
+        "Unable to reach the server. Please check your connection and try again."
+      );
+      setView("territory-form");
+    } finally {
+      setIsAnalyzingTerritory(false);
+    }
+  };
+
   const generateConcept = async (submittedBrief: ProjectBriefInput) => {
-    if (isLoading) return;
+    if (isGeneratingConcept) return;
     setBrief(submittedBrief);
-    setApiError(null);
+    setConceptError(null);
     setVisualization(null);
     setImageError(null);
-    setIsLoading(true);
+    setIsGeneratingConcept(true);
     scrollToTop();
 
     try {
@@ -78,28 +158,28 @@ export default function App() {
           data && typeof data.error === "string"
             ? data.error
             : `Request failed (${response.status}). Please try again.`;
-        setApiError(errorMessage);
-        setView("form");
+        setConceptError(errorMessage);
+        setView("concept-form");
         return;
       }
 
       if (!data || !data.concept) {
-        setApiError(
+        setConceptError(
           "Received an unexpected response format from the server. Please try again."
         );
-        setView("form");
+        setView("concept-form");
         return;
       }
 
       setConcept(data.concept as ConceptResponse);
-      setView("results");
+      setView("concept-results");
     } catch {
-      setApiError(
+      setConceptError(
         "Unable to reach the server. Please check your connection and try again."
       );
-      setView("form");
+      setView("concept-form");
     } finally {
-      setIsLoading(false);
+      setIsGeneratingConcept(false);
     }
   };
 
@@ -149,44 +229,85 @@ export default function App() {
     }
   };
 
-  const handleStartNewProject = () => {
-    setBrief(INITIAL_BRIEF);
-    setConcept(null);
-    setApiError(null);
-    setVisualization(null);
-    setImageError(null);
-    setView("form");
+  const handleNewTerritoryAnalysis = () => {
+    setTerritoryInput(INITIAL_TERRITORY);
+    setTerritoryAnalysis(null);
+    setTerritoryError(null);
+    setShowTerritorySuccess(false);
+    setView("territory-form");
     scrollToTop();
   };
 
-  const handleResetForm = () => {
+  const handleStartNewProject = () => {
     setBrief(INITIAL_BRIEF);
-    setApiError(null);
+    setConcept(null);
+    setConceptError(null);
+    setVisualization(null);
+    setImageError(null);
+    setView("concept-form");
+    scrollToTop();
   };
 
   return (
     <div className="flex min-h-screen flex-col bg-[#F7F3EC] text-[#18221C]">
       <Header
         currentView={view}
-        hasResults={Boolean(concept)}
+        hasTerritoryResults={Boolean(territoryAnalysis)}
+        hasConceptResults={Boolean(concept)}
         onNavigate={handleNavigate}
       />
 
       <main className="flex-1">
-        {isLoading ? (
-          <LoadingAnalysis brief={brief} />
+        {isAnalyzingTerritory ? (
+          <LoadingAnalysis
+            mode="territory"
+            title={`Analyzing ${territoryInput.areaLocation.trim() || "urban territory"}`}
+            subtitle={territoryInput.fileName || "Uploaded photograph"}
+          />
+        ) : isGeneratingConcept ? (
+          <LoadingAnalysis
+            mode="concept"
+            title={`Developing concept for ${brief.projectName || "your project"}`}
+            subtitle={`${brief.buildingType} · ${brief.siteLocation} · ${brief.siteArea} m²`}
+          />
         ) : view === "home" ? (
-          <HomePage onStartDesigning={() => handleNavigate("form")} />
-        ) : view === "form" ? (
+          <HomePage
+            onStartAnalysis={() => handleNavigate("territory-form")}
+            onOpenConceptStudio={() => handleNavigate("concept-form")}
+          />
+        ) : view === "territory-form" ? (
+          <TerritoryAnalyzerForm
+            initialValues={territoryInput}
+            apiError={territoryError}
+            onSubmit={analyzeTerritory}
+            onBackHome={() => handleNavigate("home")}
+            onReset={() => {
+              setTerritoryInput(INITIAL_TERRITORY);
+              setTerritoryError(null);
+            }}
+          />
+        ) : view === "territory-results" && territoryAnalysis ? (
+          <TerritoryResults
+            input={territoryInput}
+            analysis={territoryAnalysis}
+            showSuccessNotice={showTerritorySuccess}
+            onAnalyzeAgain={() => analyzeTerritory(territoryInput)}
+            onEditInput={() => handleNavigate("territory-form")}
+            onStartNewAnalysis={handleNewTerritoryAnalysis}
+          />
+        ) : view === "concept-form" ? (
           <ProjectForm
             key={JSON.stringify(brief)}
             initialValues={brief}
-            apiError={apiError}
+            apiError={conceptError}
             onSubmit={generateConcept}
             onBackHome={() => handleNavigate("home")}
-            onReset={handleResetForm}
+            onReset={() => {
+              setBrief(INITIAL_BRIEF);
+              setConceptError(null);
+            }}
           />
-        ) : concept ? (
+        ) : view === "concept-results" && concept ? (
           <ConceptResults
             brief={brief}
             concept={concept}
@@ -195,21 +316,24 @@ export default function App() {
             imageError={imageError}
             onGenerateImage={handleGenerateImage}
             onGenerateAgain={() => generateConcept(brief)}
-            onEditProject={() => handleNavigate("form")}
+            onEditProject={() => handleNavigate("concept-form")}
             onStartNewProject={handleStartNewProject}
           />
         ) : (
-          <HomePage onStartDesigning={() => handleNavigate("form")} />
+          <HomePage
+            onStartAnalysis={() => handleNavigate("territory-form")}
+            onOpenConceptStudio={() => handleNavigate("concept-form")}
+          />
         )}
       </main>
 
       <footer className="border-t border-[#DDD5C7] bg-[#F7F3EC]">
         <div className="mx-auto flex max-w-6xl flex-col items-start justify-between gap-3 px-5 py-6 text-xs text-[#5E6A62] sm:flex-row sm:items-center sm:px-8">
           <p>
-            UrbanEcoAI — AI Assistant for Sustainable Architectural Concept
-            Development
+            UrbanEcoAI — AI Assistant for Sustainable Urban Analysis &amp;
+            Ecological Architecture
           </p>
-          <p>Fundamentals of Artificial Intelligence · University Prototype</p>
+          <p>Preliminary urban guidance · Not a substitute for engineering review</p>
         </div>
       </footer>
     </div>

@@ -54,3 +54,48 @@ export interface GeneratedVisualization {
   imageUrl: string;
   promptSummary: string;
 }
+
+export interface TerritoryAnalysisInput {
+  imageDataUrl: string;
+  imageBase64: string;
+  mimeType: string;
+  fileName: string;
+  areaLocation: string;
+  areaDescription: string;
+}
+
+export interface TerritoryAnalysisResponse {
+  generalOverview: {
+    summary: string;
+    visibleObservations: string[];
+    unconfirmedAssumptions: string[];
+  };
+  identifiedProblems: {
+    visibleIssues: string[];
+    assumedOrUnconfirmedIssues: string[];
+  };
+  possibleRisks: {
+    summary: string;
+    risks: string[];
+  };
+  greenSolutions: {
+    summary: string;
+    recommendations: string[];
+  };
+  lightingSolutions: {
+    summary: string;
+    recommendations: string[];
+  };
+  pedestrianRoutes: {
+    summary: string;
+    recommendations: string[];
+  };
+  recreationAreas: {
+    summary: string;
+    recommendations: string[];
+  };
+  ecoFriendlyMaterials: {
+    summary: string;
+    recommendations: string[];
+  };
+}

@@ -1,27 +1,40 @@
 import React, { useEffect, useState } from "react";
 import { motion } from "motion/react";
-import type { ProjectBriefInput } from "../types";
 
 interface LoadingAnalysisProps {
-  brief: ProjectBriefInput;
+  mode: "territory" | "concept";
+  title: string;
+  subtitle?: string;
 }
 
-const ANALYSIS_STAGES = [
+const TERRITORY_STAGES = [
+  "Inspecting photograph for vegetation, surfaces, and spatial context",
+  "Evaluating pedestrian circulation, lighting, and mobility accessibility",
+  "Separating directly visible issues from unconfirmed site assumptions",
+  "Formulating green, lighting, seating, and eco-material recommendations",
+];
+
+const CONCEPT_STAGES = [
   "Evaluating site parameters and passive environmental context",
   "Structuring functional zoning and spatial circulation",
   "Selecting sustainable material palette and structural systems",
   "Formulating studio design recommendations",
 ];
 
-export const LoadingAnalysis: React.FC<LoadingAnalysisProps> = ({ brief }) => {
+export const LoadingAnalysis: React.FC<LoadingAnalysisProps> = ({
+  mode,
+  title,
+  subtitle,
+}) => {
   const [stageIndex, setStageIndex] = useState(0);
+  const stages = mode === "territory" ? TERRITORY_STAGES : CONCEPT_STAGES;
 
   useEffect(() => {
     const timer = window.setInterval(() => {
-      setStageIndex((prev) => (prev + 1) % ANALYSIS_STAGES.length);
+      setStageIndex((prev) => (prev + 1) % stages.length);
     }, 1800);
     return () => window.clearInterval(timer);
-  }, []);
+  }, [stages.length]);
 
   return (
     <div
@@ -29,7 +42,6 @@ export const LoadingAnalysis: React.FC<LoadingAnalysisProps> = ({ brief }) => {
       aria-live="polite"
       className="mx-auto flex min-h-[65vh] max-w-3xl flex-col items-center justify-center px-5 py-16 text-center sm:px-8"
     >
-      {/* Architectural Axonometric Wireframe Animation */}
       <div className="relative flex h-28 w-28 items-center justify-center rounded-2xl border border-[#DDD5C7] bg-white">
         <svg
           width="64"
@@ -77,25 +89,19 @@ export const LoadingAnalysis: React.FC<LoadingAnalysisProps> = ({ brief }) => {
       </div>
 
       <p className="mt-7 text-xs font-medium text-[#2F5A42]">
-        UrbanEcoAI Architectural Synthesis
+        {mode === "territory"
+          ? "UrbanEcoAI Territory Vision Analysis"
+          : "UrbanEcoAI Architectural Synthesis"}
       </p>
       <h2 className="mt-2 font-serif text-2xl font-medium text-[#18221C] sm:text-3xl">
-        Developing concept for {brief.projectName || "your project"}
+        {title}
       </h2>
 
-      <div className="mt-3 flex flex-wrap items-center justify-center gap-x-2.5 gap-y-1 text-xs text-[#5E6A62]">
-        <span className="capitalize">{brief.buildingType}</span>
-        <span aria-hidden="true">·</span>
-        <span>{brief.siteLocation}</span>
-        <span aria-hidden="true">·</span>
-        <span className="font-mono tabular-nums">{brief.siteArea} m²</span>
-        <span aria-hidden="true">·</span>
-        <span className="font-mono tabular-nums">{brief.floors} Floors</span>
-      </div>
+      {subtitle && (
+        <p className="mt-3 text-xs text-[#5E6A62]">{subtitle}</p>
+      )}
 
-      <p className="mt-7 text-sm text-[#48544C]">
-        {ANALYSIS_STAGES[stageIndex]}
-      </p>
+      <p className="mt-7 text-sm text-[#48544C]">{stages[stageIndex]}</p>
 
       <div className="mt-5 h-1 w-56 overflow-hidden rounded-full bg-[#DDD5C7]">
         <motion.div

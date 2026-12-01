@@ -1,16 +1,23 @@
 import React from "react";
 
-export type AppView = "home" | "form" | "results";
+export type AppView =
+  | "home"
+  | "territory-form"
+  | "territory-results"
+  | "concept-form"
+  | "concept-results";
 
 interface HeaderProps {
   currentView: AppView;
-  hasResults: boolean;
+  hasTerritoryResults: boolean;
+  hasConceptResults: boolean;
   onNavigate: (view: AppView, sectionId?: string) => void;
 }
 
 export const Header: React.FC<HeaderProps> = ({
   currentView,
-  hasResults,
+  hasTerritoryResults,
+  hasConceptResults,
   onNavigate,
 }) => {
   return (
@@ -53,7 +60,7 @@ export const Header: React.FC<HeaderProps> = ({
         {/* Zone 2: Concise single-line navigation links */}
         <nav
           aria-label="Primary Navigation"
-          className="hidden items-center gap-7 text-sm font-medium text-[#48544C] md:flex"
+          className="hidden items-center gap-6 text-sm font-medium text-[#48544C] md:flex"
         >
           <button
             type="button"
@@ -68,45 +75,64 @@ export const Header: React.FC<HeaderProps> = ({
           </button>
           <button
             type="button"
-            onClick={() => onNavigate("home", "methodology")}
+            onClick={() => onNavigate("home", "how-it-works")}
             className="shrink-0 whitespace-nowrap transition-colors hover:text-[#1B3B2B] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#1B3B2B]"
           >
-            Methodology
+            How It Works
           </button>
           <button
             type="button"
-            onClick={() => onNavigate("form")}
+            onClick={() => onNavigate("home", "benefits")}
+            className="shrink-0 whitespace-nowrap transition-colors hover:text-[#1B3B2B] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#1B3B2B]"
+          >
+            Benefits
+          </button>
+          <button
+            type="button"
+            onClick={() =>
+              onNavigate(
+                hasTerritoryResults && currentView === "territory-results"
+                  ? "territory-results"
+                  : "territory-form"
+              )
+            }
             className={`shrink-0 whitespace-nowrap transition-colors hover:text-[#1B3B2B] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#1B3B2B] ${
-              currentView === "form"
+              currentView === "territory-form" ||
+              currentView === "territory-results"
                 ? "text-[#1B3B2B] underline decoration-[#2F5A42] underline-offset-8"
                 : ""
             }`}
           >
-            Project Brief
+            Territory Analysis
           </button>
-          {hasResults && (
-            <button
-              type="button"
-              onClick={() => onNavigate("results")}
-              className={`shrink-0 whitespace-nowrap transition-colors hover:text-[#1B3B2B] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#1B3B2B] ${
-                currentView === "results"
-                  ? "text-[#1B3B2B] underline decoration-[#2F5A42] underline-offset-8"
-                  : ""
-              }`}
-            >
-              Concept Results
-            </button>
-          )}
+          <button
+            type="button"
+            onClick={() =>
+              onNavigate(
+                hasConceptResults && currentView === "concept-results"
+                  ? "concept-results"
+                  : "concept-form"
+              )
+            }
+            className={`shrink-0 whitespace-nowrap transition-colors hover:text-[#1B3B2B] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#1B3B2B] ${
+              currentView === "concept-form" ||
+              currentView === "concept-results"
+                ? "text-[#1B3B2B] underline decoration-[#2F5A42] underline-offset-8"
+                : ""
+            }`}
+          >
+            Concept Studio
+          </button>
         </nav>
 
         {/* Zone 3: Primary CTA */}
         <div className="shrink-0">
           <button
             type="button"
-            onClick={() => onNavigate("form")}
+            onClick={() => onNavigate("territory-form")}
             className="shrink-0 whitespace-nowrap rounded-full bg-[#1B3B2B] px-5 py-2.5 text-sm font-medium text-[#FAF8F4] transition-colors hover:bg-[#142D20] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1B3B2B]"
           >
-            Start Designing
+            Start Analysis
           </button>
         </div>
       </div>
