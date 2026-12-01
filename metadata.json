@@ -1,0 +1,6 @@
+{
+  "name": "UrbanEcoAI",
+  "description": "AI Assistant for Sustainable Architectural Concept Development — helping architecture students turn project briefs and site requirements into structured sustainable design concepts and architectural visualizations.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
