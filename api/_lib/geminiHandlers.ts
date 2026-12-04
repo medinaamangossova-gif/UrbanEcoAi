@@ -85,6 +85,27 @@ interface TerritoryPayload {
   areaDescription?: unknown;
 }
 
+interface VisualRedesignPayload {
+  imageBase64?: unknown;
+  mimeType?: unknown;
+  aspectRatio?: unknown;
+  style?: unknown;
+  improvementsDescription?: unknown;
+}
+
+const REDESIGN_STYLE_GUIDANCE: Record<string, string> = {
+  "Eco-Friendly":
+    "Eco-Friendly sustainable urbanism: permeable mineral paving, rain gardens, native shade trees and bioswales, warm solar-powered LED pedestrian lighting, recycled timber benches, and low-carbon natural finishes.",
+  "Modern Minimalist":
+    "Modern Minimalist landscape architecture: crisp geometric stone/concrete walkways, clean architectural timber-and-steel seating, slender warm matte-black LED bollards and poles, and curated ornamental grasses and sculptural trees.",
+  "Nature-Inspired":
+    "Nature-Inspired biophilic urban design: lush layered canopy trees, abundant flowering pollinator beds, organic curved pathways in natural gravel and warm stone, timber pergolas, and natural wood benches.",
+  "Urban Contemporary":
+    "Urban Contemporary public space design: vibrant multi-use pedestrian promenade with textured stone pavers, modern sculptural lighting fixtures, integrated planter seating islands, bicycle parking, and structured urban trees.",
+};
+
+const VALID_ASPECT_RATIOS = new Set(["1:1", "4:3", "3:4", "16:9", "9:16"]);
+
 interface ConceptPayload {
   architecturalConcept?: {
     summary?: string;
@@ -1066,6 +1087,175 @@ export async function handleGenerateImage(
 
     sendJson(res, 500, {
       error: `Unable to generate the architectural visualization right now (${status || 500}). Please try again.`,
+    });
+  }
+}
+
+export async function handleVisualRedesign(
+  req: ServerlessRequest,
+  res: ServerlessResponse
+): Promise<void> {
+  if (req.method === "OPTIONS") {
+    res.setHeader("Allow", "POST, OPTIONS");
+    res.statusCode = 204;
+    res.end();
+    return;
+  }
+
+  if (req.method && req.method !== "POST") {
+    res.setHeader("Allow", "POST, OPTIONS");
+    sendJson(res, 405, { error: "Method not allowed. Use POST." });
+    return;
+  }
+
+  try {
+    const apiKey = process.env.GEMINI_API_KEY;
+    if (!apiKey || apiKey === "MY_GEMINI_API_KEY") {
+      sendJson(res, 500, {
+        error:
+          "Gemini API key is not configured on the server. Please add GEMINI_API_KEY in your deployment environment variables or Settings > Secrets.",
+      });
+      return;
+    }
+
+    const body = (await parseRequestBody(req)) as VisualRedesignPayload;
+    const rawBase64 = getString(body.imageBase64);
+    const mimeType = getString(body.mimeType).toLowerCase() || "image/jpeg";
+    const style = getString(body.style) || "Eco-Friendly";
+    const improvementsDescription = getString(body.improvementsDescription);
+    const rawAspectRatio = getString(body.aspectRatio);
+    const aspectRatio = VALID_ASPECT_RATIOS.has(rawAspectRatio)
+      ? rawAspectRatio
+      : "4:3";
+
+    if (!rawBase64) {
+      sendJson(res, 400, {
+        error:
+          "Please upload a photograph of an existing urban space before generating a redesign.",
+      });
+      return;
+    }
+
+    if (!ALLOWED_IMAGE_MIME_TYPES.has(mimeType)) {
+      sendJson(res, 400, {
+        error:
+          "Unsupported image format. Please upload a JPG, PNG, or WebP photograph.",
+      });
+      return;
+    }
+
+    if (!improvementsDescription || improvementsDescription.length < 8) {
+      sendJson(res, 400, {
+        error:
+          "Please describe the urban improvements you want to see in the redesign (at least 8 characters).",
+      });
+      return;
+    }
+
+    const styleGuidance =
+      REDESIGN_STYLE_GUIDANCE[style] ?? REDESIGN_STYLE_GUIDANCE["Eco-Friendly"];
+
+    const cleanBase64 = rawBase64.replace(
+      /^data:image\/[a-zA-Z0-9+.-]+;base64,/,
+      ""
+    );
+
+    const ai = new GoogleGenAI({
+      apiKey,
+      httpOptions: {
+        headers: {
+          "User-Agent": "aistudio-build",
+        },
+      },
+    });
+
+    const redesignPrompt = [
+      "Transform and visually redesign the existing urban space shown in the attached photograph while strictly preserving its core spatial layout, camera angle, perspective, surrounding building silhouettes, horizon line, and recognizable landmarks.",
+      `Design Style Direction (${style}): ${styleGuidance}`,
+      `Requested Improvements from User: ${improvementsDescription}`,
+      "Visual Execution Rules:",
+      "- Keep the exact viewpoint, street/courtyard geometry, and surrounding architecture recognizable so this clearly reads as a realistic Before/After transformation of the same location.",
+      "- Upgrade the public realm with healthy greenery (trees, shrubs, planter beds), comfortable accessible pedestrian pathways and permeable eco-friendly paving, warm energy-efficient outdoor LED lighting, ergonomic benches, and clean sustainable urban furniture.",
+      "- Render as natural, realistic architectural photography with coherent daylight and shadows. Do not add any text, labels, watermarks, or split-screen frames.",
+    ].join("\n\n");
+
+    const response = await ai.models.generateContent({
+      model: "gemini-3.1-flash-lite-image",
+      contents: {
+        parts: [
+          {
+            inlineData: {
+              data: cleanBase64,
+              mimeType: mimeType === "image/jpg" ? "image/jpeg" : mimeType,
+            },
+          },
+          {
+            text: redesignPrompt,
+          },
+        ],
+      },
+      config: {
+        imageConfig: {
+          aspectRatio,
+        },
+      },
+    });
+
+    const parts = response.candidates?.[0]?.content?.parts ?? [];
+    let redesignedImageUrl = "";
+
+    for (const part of parts) {
+      if (part.inlineData?.data) {
+        const mime = part.inlineData.mimeType ?? "image/png";
+        redesignedImageUrl = `data:${mime};base64,${part.inlineData.data}`;
+        break;
+      }
+    }
+
+    if (!redesignedImageUrl) {
+      sendJson(res, 502, {
+        error:
+          "The AI image model did not return a redesigned image. Please try generating again.",
+      });
+      return;
+    }
+
+    sendJson(res, 200, {
+      redesignedImageUrl,
+      appliedStyle: style,
+      summaryNote: `${style} redesign preserving site perspective`,
+    });
+  } catch (err: unknown) {
+    const message = err instanceof Error ? err.message : "Unknown server error";
+    const status = getErrorStatus(err);
+
+    if (
+      status === 400 ||
+      status === 403 ||
+      message.includes("API_KEY_INVALID") ||
+      message.includes("PERMISSION_DENIED")
+    ) {
+      console.warn("Visual redesign denied/invalid key:", status);
+      sendJson(res, 403, {
+        error:
+          "AI visual redesign requires a billing-enabled Gemini API key with access to Gemini image models. Please select or update your API key in environment variables or Settings > Secrets.",
+      });
+      return;
+    }
+
+    if (status === 429 || message.includes("RESOURCE_EXHAUSTED")) {
+      console.warn("Visual redesign quota exhausted (429).");
+      sendJson(res, 429, {
+        error:
+          "Image generation quota exceeded or requires a paid Gemini API key. Please check your key tier in Settings > Secrets or try again shortly.",
+      });
+      return;
+    }
+
+    console.error("Error generating visual redesign:", err);
+
+    sendJson(res, 500, {
+      error: `Unable to generate the visual redesign right now (${status || 500}). Please try again.`,
     });
   }
 }

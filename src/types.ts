@@ -99,3 +99,25 @@ export interface TerritoryAnalysisResponse {
     recommendations: string[];
   };
 }
+
+export type RedesignStyle =
+  | "Eco-Friendly"
+  | "Modern Minimalist"
+  | "Nature-Inspired"
+  | "Urban Contemporary";
+
+export interface VisualRedesignInput {
+  imageDataUrl: string;
+  imageBase64: string;
+  mimeType: string;
+  fileName: string;
+  aspectRatio: "1:1" | "4:3" | "3:4" | "16:9" | "9:16";
+  style: RedesignStyle;
+  improvementsDescription: string;
+}
+
+export interface VisualRedesignResult {
+  redesignedImageUrl: string;
+  appliedStyle: RedesignStyle;
+  summaryNote: string;
+}

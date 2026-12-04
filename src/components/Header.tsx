@@ -4,6 +4,7 @@ export type AppView =
   | "home"
   | "territory-form"
   | "territory-results"
+  | "visual-redesign"
   | "concept-form"
   | "concept-results";
 
@@ -82,13 +83,6 @@ export const Header: React.FC<HeaderProps> = ({
           </button>
           <button
             type="button"
-            onClick={() => onNavigate("home", "benefits")}
-            className="shrink-0 whitespace-nowrap transition-colors hover:text-[#1B3B2B] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#1B3B2B]"
-          >
-            Benefits
-          </button>
-          <button
-            type="button"
             onClick={() =>
               onNavigate(
                 hasTerritoryResults && currentView === "territory-results"
@@ -104,6 +98,17 @@ export const Header: React.FC<HeaderProps> = ({
             }`}
           >
             Territory Analysis
+          </button>
+          <button
+            type="button"
+            onClick={() => onNavigate("visual-redesign")}
+            className={`shrink-0 whitespace-nowrap transition-colors hover:text-[#1B3B2B] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#1B3B2B] ${
+              currentView === "visual-redesign"
+                ? "text-[#1B3B2B] underline decoration-[#2F5A42] underline-offset-8"
+                : ""
+            }`}
+          >
+            Visual Redesign
           </button>
           <button
             type="button"

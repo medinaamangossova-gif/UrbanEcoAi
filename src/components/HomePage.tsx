@@ -3,6 +3,7 @@ import { ArrowRight, Compass } from "lucide-react";
 
 interface HomePageProps {
   onStartAnalysis: () => void;
+  onOpenVisualRedesign: () => void;
   onOpenConceptStudio: () => void;
 }
 
@@ -67,6 +68,7 @@ const ANALYSIS_PILLARS = [
 
 export const HomePage: React.FC<HomePageProps> = ({
   onStartAnalysis,
+  onOpenVisualRedesign,
   onOpenConceptStudio,
 }) => {
   const [heroImgFailed, setHeroImgFailed] = useState(false);
@@ -91,7 +93,7 @@ export const HomePage: React.FC<HomePageProps> = ({
                 accessibility—delivering structured ecological recommendations.
               </p>
 
-              <div className="mt-9 flex flex-wrap items-center gap-4">
+              <div className="mt-9 flex flex-wrap items-center gap-3.5">
                 <button
                   type="button"
                   onClick={onStartAnalysis}
@@ -102,8 +104,15 @@ export const HomePage: React.FC<HomePageProps> = ({
                 </button>
                 <button
                   type="button"
-                  onClick={onOpenConceptStudio}
+                  onClick={onOpenVisualRedesign}
                   className="shrink-0 whitespace-nowrap rounded-full border border-[#C6BEB0] bg-white px-6 py-3.5 text-sm font-medium text-[#18221C] transition-colors hover:border-[#1B3B2B] hover:bg-[#EFE8DC] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1B3B2B]"
+                >
+                  AI Visual Redesign
+                </button>
+                <button
+                  type="button"
+                  onClick={onOpenConceptStudio}
+                  className="shrink-0 whitespace-nowrap text-sm font-medium text-[#2F5A42] underline decoration-[#BFCAB9] underline-offset-4 transition-colors hover:text-[#1B3B2B] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#1B3B2B]"
                 >
                   Architectural Concept Studio
                 </button>
@@ -112,11 +121,11 @@ export const HomePage: React.FC<HomePageProps> = ({
 
             <div className="mt-12 border-t border-[#DDD5C7] pt-6">
               <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-[#5E6A62]">
-                <span>Photo &amp; Brief Analysis</span>
+                <span>Territory Photo Analysis</span>
                 <span aria-hidden="true">·</span>
-                <span>Eight Improvement Categories</span>
+                <span>AI Visual Redesign</span>
                 <span aria-hidden="true">·</span>
-                <span>Preliminary Ecological Guidance</span>
+                <span>Architectural Concept Studio</span>
               </div>
             </div>
           </div>
@@ -268,10 +277,17 @@ export const HomePage: React.FC<HomePageProps> = ({
               </button>
               <button
                 type="button"
+                onClick={onOpenVisualRedesign}
+                className="inline-flex shrink-0 items-center gap-2 whitespace-nowrap rounded-full border border-[#C6BEB0] bg-white px-5 py-2.5 text-sm font-medium text-[#18221C] transition-colors hover:border-[#1B3B2B] hover:bg-[#EFE8DC]"
+              >
+                <span>AI Visual Redesign</span>
+              </button>
+              <button
+                type="button"
                 onClick={onOpenConceptStudio}
                 className="inline-flex shrink-0 items-center gap-2 whitespace-nowrap text-sm font-medium text-[#2F5A42] underline decoration-[#BFCAB9] underline-offset-4 transition-colors hover:text-[#1B3B2B]"
               >
-                <span>Or open Architectural Concept Brief</span>
+                <span>Architectural Concept Studio</span>
               </button>
             </div>
           </div>

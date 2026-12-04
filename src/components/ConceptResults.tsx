@@ -2,6 +2,7 @@ import React, { useRef } from "react";
 import {
   AlertCircle,
   Download,
+  ExternalLink,
   Image as ImageIcon,
   Loader2,
   Pencil,
@@ -190,6 +191,41 @@ export const ConceptResults: React.FC<ConceptResultsProps> = ({
                 ))}
               </ul>
             </div>
+          </div>
+        </section>
+
+        {/* 3D Visualization External Link Section */}
+        <section
+          aria-labelledby="section-3d-visualization"
+          className="rounded-2xl border border-[#DDD5C7] bg-white p-6 sm:p-8"
+        >
+          <div className="flex flex-col items-start justify-between gap-6 sm:flex-row sm:items-center">
+            <div className="max-w-2xl">
+              <p className="text-xs font-medium text-[#2F5A42]">
+                External 3D Workspace
+              </p>
+              <h2
+                id="section-3d-visualization"
+                className="mt-1 font-serif text-2xl font-medium text-[#18221C]"
+              >
+                3D Visualization
+              </h2>
+              <p className="mt-2.5 text-sm leading-relaxed text-[#48544C]">
+                Want to see your architectural concept in 3D? Try Homestyler to
+                create your own 3D visualization and explore your design in a
+                three-dimensional space.
+              </p>
+            </div>
+
+            <a
+              href="https://www.homestyler.com/"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex shrink-0 items-center gap-2 whitespace-nowrap rounded-full bg-[#1B3B2B] px-6 py-3 text-sm font-medium text-[#FAF8F4] transition-colors hover:bg-[#142D20] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1B3B2B]"
+            >
+              <span>Try Homestyler</span>
+              <ExternalLink className="h-4 w-4" aria-hidden="true" />
+            </a>
           </div>
         </section>
 

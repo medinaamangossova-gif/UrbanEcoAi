@@ -8,6 +8,7 @@ import {
   Trash2,
 } from "lucide-react";
 import type { TerritoryAnalysisInput } from "../types";
+import { ACCEPTED_IMAGE_TYPES, prepareImageFile } from "../utils/imagePrep";
 
 interface TerritoryAnalyzerFormProps {
   initialValues: TerritoryAnalysisInput;
@@ -15,82 +16,6 @@ interface TerritoryAnalyzerFormProps {
   onSubmit: (values: TerritoryAnalysisInput) => void;
   onBackHome: () => void;
   onReset: () => void;
-}
-
-const MAX_DIMENSION = 1600;
-const ACCEPTED_TYPES = ["image/jpeg", "image/jpg", "image/png", "image/webp"];
-
-async function prepareImageFile(file: File): Promise<{
-  imageDataUrl: string;
-  imageBase64: string;
-  mimeType: string;
-  dimensionsLabel: string;
-}> {
-  const rawDataUrl = await new Promise<string>((resolve, reject) => {
-    const reader = new FileReader();
-    reader.onload = () => {
-      if (typeof reader.result === "string") {
-        resolve(reader.result);
-      } else {
-        reject(new Error("Could not read image file."));
-      }
-    };
-    reader.onerror = () => reject(new Error("Could not read image file."));
-    reader.readAsDataURL(file);
-  });
-
-  const img = await new Promise<HTMLImageElement>((resolve, reject) => {
-    const image = new Image();
-    image.onload = () => resolve(image);
-    image.onerror = () => reject(new Error("Invalid image file."));
-    image.src = rawDataUrl;
-  });
-
-  const origW = img.naturalWidth || img.width;
-  const origH = img.naturalHeight || img.height;
-
-  // Compress/resize on canvas if larger than MAX_DIMENSION or >1.5MB to stay well within Vercel 4.5MB payload limit
-  const needsResize =
-    origW > MAX_DIMENSION || origH > MAX_DIMENSION || file.size > 1_400_000;
-
-  if (!needsResize && ACCEPTED_TYPES.includes(file.type)) {
-    const base64 = rawDataUrl.split(",")[1] ?? "";
-    return {
-      imageDataUrl: rawDataUrl,
-      imageBase64: base64,
-      mimeType: file.type === "image/jpg" ? "image/jpeg" : file.type,
-      dimensionsLabel: `${origW} × ${origH} px`,
-    };
-  }
-
-  const scale = Math.min(1, MAX_DIMENSION / Math.max(origW, origH));
-  const targetW = Math.max(1, Math.round(origW * scale));
-  const targetH = Math.max(1, Math.round(origH * scale));
-
-  const canvas = document.createElement("canvas");
-  canvas.width = targetW;
-  canvas.height = targetH;
-  const ctx = canvas.getContext("2d");
-  if (!ctx) {
-    const base64 = rawDataUrl.split(",")[1] ?? "";
-    return {
-      imageDataUrl: rawDataUrl,
-      imageBase64: base64,
-      mimeType: file.type || "image/jpeg",
-      dimensionsLabel: `${origW} × ${origH} px`,
-    };
-  }
-
-  ctx.drawImage(img, 0, 0, targetW, targetH);
-  const compressedDataUrl = canvas.toDataURL("image/jpeg", 0.85);
-  const base64 = compressedDataUrl.split(",")[1] ?? "";
-
-  return {
-    imageDataUrl: compressedDataUrl,
-    imageBase64: base64,
-    mimeType: "image/jpeg",
-    dimensionsLabel: `${targetW} × ${targetH} px`,
-  };
 }
 
 export const TerritoryAnalyzerForm: React.FC<TerritoryAnalyzerFormProps> = ({
@@ -113,7 +38,7 @@ export const TerritoryAnalyzerForm: React.FC<TerritoryAnalyzerFormProps> = ({
     if (!file) return;
     setPhotoError(null);
 
-    if (!file.type.startsWith("image/") || !ACCEPTED_TYPES.includes(file.type)) {
+    if (!file.type.startsWith("image/") || !ACCEPTED_IMAGE_TYPES.includes(file.type)) {
       setPhotoError("Please upload a JPG, PNG, or WebP photograph.");
       return;
     }

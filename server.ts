@@ -7,6 +7,7 @@ import {
   handleGenerateConcept,
   handleGenerateImage,
   handleHealth,
+  handleVisualRedesign,
 } from "./api/_lib/geminiHandlers.ts";
 
 const __filename = fileURLToPath(import.meta.url);
@@ -24,6 +25,10 @@ async function startServer() {
 
   app.post("/api/analyze-territory", (req, res) => {
     void handleAnalyzeTerritory(req, res);
+  });
+
+  app.post("/api/visual-redesign", (req, res) => {
+    void handleVisualRedesign(req, res);
   });
 
   app.post("/api/concept", (req, res) => {
